@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Division Point Calculator</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1c2a8e">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#fbfbfe;--ink:#1c2a8e;--text:#1d2033;--muted:#5d6280;--rule:#d6dbef;--card:#ffffff;
+  --up:#0d7a4a;--down:#b3261e;--mark:#fff4c2;--field:#eef1ff;
+  color-scheme:light;box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --paper:#12142a;--ink:#9fb0ff;--text:#e8eaf8;--muted:#9ba0c4;--rule:#2b2f55;--card:#191c3a;
+  --up:#4fd18f;--down:#ff8a80;--mark:#3a3512;--field:#20244a;color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --paper:#12142a;--ink:#9fb0ff;--text:#e8eaf8;--muted:#9ba0c4;--rule:#2b2f55;--card:#191c3a;
+  --up:#4fd18f;--down:#ff8a80;--mark:#3a3512;--field:#20244a;color-scheme:dark;}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--paper);color:var(--text);font:16px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif;
+  background-image:repeating-linear-gradient(transparent 0 31px,var(--rule) 31px 32px)}
+main{max-width:640px;margin:0 auto;padding:20px 16px 48px}
+h1{font:700 30px/1.2 Kalam,cursive;color:var(--ink);margin:4px 0 2px}
+h2{font:700 20px/1.2 Kalam,cursive;color:var(--ink);margin:0 0 8px}
+.sub{color:var(--muted);margin:0 0 18px}
+.card{background:var(--card);border:1px solid var(--rule);border-radius:10px;padding:14px;margin:14px 0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+label{display:block;font-size:14px;color:var(--muted)}
+input{width:100%;box-sizing:border-box;font:700 18px "Atkinson Hyperlegible",sans-serif;color:var(--ink);
+  background:var(--field);border:1px solid var(--rule);border-radius:8px;padding:10px;margin-top:4px}
+input:focus-visible,button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+button{font:700 15px "Atkinson Hyperlegible",sans-serif;color:var(--ink);background:transparent;
+  border:1px solid var(--ink);border-radius:8px;padding:8px 14px;margin-top:12px;cursor:pointer}
+.row{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px dashed var(--rule)}
+.row:last-child{border-bottom:0}
+.row b{text-align:right;font-variant-numeric:tabular-nums}
+.big{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.big div{border:1px solid var(--rule);border-radius:10px;padding:12px;text-align:center}
+.big strong{display:block;font:700 40px/1.1 Kalam,cursive}
+.u strong{color:var(--up)}.d strong{color:var(--down)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--rule);white-space:nowrap}
+th{color:var(--muted);font-weight:400;font-size:14px}
+tr.mk td{background:var(--mark)}
+.tu{color:var(--up);font-weight:700}.td{color:var(--down);font-weight:700}
+.note{color:var(--down);margin:8px 0 0}
+</style>
+</head>
+<body>
+<main>
+<h1>Division point calculator</h1>
+<p class="sub">Type your four numbers. The result updates as you type.</p>
+
+<section class="card">
+  <div class="grid">
+    <label>H (high)<input id="H" inputmode="decimal" value="25763.85"></label>
+    <label>L (low)<input id="L" inputmode="decimal" value="25168.68"></label>
+    <label>T (close)<input id="T" inputmode="decimal" value="25763.85"></label>
+    <label>65 (start)<input id="S" inputmode="decimal" value="25229.15"></label>
+  </div>
+  <button id="reset" type="button">Load page example</button>
+  <button id="clear" type="button" style="margin-left:8px">Clear all</button>
+  <p class="note" id="warn" hidden></p>
+</section>
+
+<section class="card">
+  <h2>Count</h2>
+  <div class="big">
+    <div class="u"><span>Upward 65 to T</span><strong id="cu">–</strong><span>points</span></div>
+    <div class="d"><span>Downward T to 65</span><strong id="cd">–</strong><span>points</span></div>
+  </div>
+</section>
+
+<section class="card">
+  <h2>How the step was found</h2>
+  <div class="row"><span>Reference (H+L)/2 ÷ 100</span><b id="ref"></b></div>
+  <div class="row"><span>Half of reference</span><b id="half"></b></div>
+  <div class="row"><span>H − L, then halved</span><b id="trace"></b></div>
+  <div class="row"><span>Step (division size)</span><b id="step"></b></div>
+  <div class="row"><span>Upward tolerance 0.11 × step</span><b id="tu"></b></div>
+  <div class="row"><span>Downward tolerance 0.055 × step</span><b id="td"></b></div>
+</section>
+
+<section class="card">
+  <h2>Ladder</h2>
+  <div class="scroll"><table>
+    <thead><tr><th>Level</th><th>Price</th><th>Up</th><th>Down</th><th>Note</th></tr></thead>
+    <tbody id="body"></tbody>
+  </table></div>
+  <p class="sub" style="margin-top:10px">“tol” means the level was caught by the tolerance. Upward: T + 0.11 × step. Downward: 65 − 0.055 × step. A level exactly equal to 65 is not counted.</p>
+</section>
+</main>
+<script>
+(function(){
+  var $=function(i){return document.getElementById(i)};
+  var EX={H:"25763.85",L:"25168.68",T:"25763.85",S:"25229.15"};
+  var EPS=1e-7;
+  function f(x){return (Math.round(x*1e5)/1e5).toString()}
+  function run(){
+    var H=parseFloat($("H").value),L=parseFloat($("L").value),T=parseFloat($("T").value),S=parseFloat($("S").value);
+    var warn=$("warn");warn.hidden=true;
+    if([H,L,T,S].some(isNaN)||H<=L){
+      $("cu").textContent="–";$("cd").textContent="–";$("body").innerHTML="";
+      ["ref","half","trace","step","tu","td"].forEach(function(i){$(i).textContent="–"});
+      if(![H,L,T,S].some(isNaN)){warn.textContent="H must be higher than L.";warn.hidden=false}
+      return;
+    }
+    var ref=(H+L)/2/100,half=ref/2,range=H-L,step=range,trace=[f(range)],n=0;
+    while(step>=half&&n<60){step/=2;trace.push(f(step));n++}
+    var tu=0.11*step,td=0.055*step;
+    $("ref").textContent=f(ref);$("half").textContent=f(half);
+    $("trace").textContent=trace.join(" → ");$("step").textContent=f(step);
+    $("tu").textContent=f(tu);$("td").textContent=f(td);
+    var cnt=Math.floor(range/step+EPS),levels=[];
+    for(var k=0;k<=cnt;k++)levels.push(H-k*step);
+    var cu=0,cd=0,rows="";
+    levels.forEach(function(p,k){
+      var up=false,dn=false,upT=false,dnT=false;
+      var onS=Math.abs(p-S)<EPS;
+      if(!onS&&p>S&&p<=T+EPS)up=true;
+      else if(!onS&&p>S&&p>T+EPS&&p<=T+tu+EPS){up=true;upT=true}
+      if(!onS&&p>S&&p<=T+EPS)dn=true;
+      else if(p<S-EPS&&p>=S-td-EPS){dn=true;dnT=true}
+      if(up)cu++;if(dn)cd++;
+      var note=[];
+      if(Math.abs(p-T)<EPS)note.push("T here");
+      if(Math.abs(p-S)<EPS)note.push("65 here");
+      rows+='<tr'+((up||dn)?' class="mk"':'')+'><td>'+(k===0?"H":(k===cnt&&Math.abs(p-L)<EPS?"L":k))+'</td><td>'+f(p)+'</td>'
+        +'<td class="tu">'+(up?(upT?"✓ tol":"✓"):"")+'</td><td class="td">'+(dn?(dnT?"✓ tol":"✓"):"")+'</td><td>'+note.join(", ")+'</td></tr>';
+    });
+    if(Math.abs(levels[levels.length-1]-L)>EPS)
+      rows+='<tr><td>L</td><td>'+f(L)+'</td><td></td><td></td><td>not a level</td></tr>';
+    $("cu").textContent=cu;$("cd").textContent=cd;$("body").innerHTML=rows;
+    if(S>T){warn.textContent="65 is above T, so check the direction of your move.";warn.hidden=false}
+  }
+  ["H","L","T","S"].forEach(function(i){$(i).addEventListener("input",run)});
+  $("reset").addEventListener("click",function(){["H","L","T","S"].forEach(function(i){$(i).value=EX[i]});run()});
+  $("clear").addEventListener("click",function(){["H","L","T","S"].forEach(function(i){$(i).value=""});run();$("H").focus()});
+  run();
+})();
+if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}
+</script>
+</body>
+</html>
