@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Division Point Calculator</title>
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#1c2a8e">
+<meta name="theme-color" content="#06120a">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -51,12 +51,26 @@ th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--rule);white-
 th{color:var(--muted);font-weight:400;font-size:14px}
 tr.mk td{background:var(--mark)}
 .tu{color:var(--up);font-weight:700}.td{color:var(--down);font-weight:700}
+.card:empty{display:none}
+.rtbig{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.rtbig div{border:1px solid var(--rule);border-radius:10px;padding:10px;text-align:center}
+.rtbig strong{display:block;font:700 24px/1.2 Kalam,cursive;font-variant-numeric:tabular-nums}
+.rtbig .a strong{color:var(--up)}.rtbig .c strong{color:var(--down)}
+tr.hl td{background:var(--mark)}
+.b{display:inline-block;border-radius:6px;padding:0 8px;margin-right:4px;font-weight:700;font-size:13px;color:var(--paper)}
+.b.rt{background:var(--up)}.b.rr{background:var(--down)}.b.t{background:var(--ink)}
+.fine{color:var(--muted);font-size:14px;margin:10px 0 0}
+.hd{display:flex;align-items:center;gap:12px}
+.hd h1{margin:0;font-size:26px}
+.logo{border-radius:12px;flex:none;border:1px solid var(--rule)}
 .note{color:var(--down);margin:8px 0 0}
+td.nt{white-space:normal;min-width:190px}
+tr.tl td:first-child{box-shadow:inset 5px 0 0 var(--ink)}
 </style>
 </head>
 <body>
 <main>
-<h1>Division point calculator</h1>
+<div class="hd"><img class="logo" alt="Bull logo" width="56" height="56" src="data:image/jpeg;base64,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"><h1>Division point calculator</h1></div>
 <p class="sub">Type your four numbers. The result updates as you type.</p>
 
 <section class="card">
@@ -95,8 +109,11 @@ tr.mk td{background:var(--mark)}
     <thead><tr><th>Level</th><th>Price</th><th>Up</th><th>Down</th><th>Note</th></tr></thead>
     <tbody id="body"></tbody>
   </table></div>
-  <p class="sub" style="margin-top:10px">“tol” means the level was caught by the tolerance. Upward: T + 0.11 × step. Downward: 65 − 0.055 × step. A level exactly equal to 65 is not counted.</p>
+  <p class="sub" style="margin-top:10px">“tol” means the level was caught by the tolerance. That row has a blue bar on the left, and the Note says whether the hand (T) or the leg (65) reached it. Upward: T + 0.11 × step. Downward: 65 − 0.055 × step. A level where 65 stands is counted only if the walk also reaches at least one more level.</p>
 </section>
+
+<section class="card" id="rtup"></section>
+<section class="card" id="rtdn"></section>
 </main>
 <script>
 (function(){
@@ -104,11 +121,58 @@ tr.mk td{background:var(--mark)}
   var EX={H:"25763.85",L:"25168.68",T:"25763.85",S:"25229.15"};
   var EPS=1e-7;
   function f(x){return (Math.round(x*1e5)/1e5).toString()}
+
+  function g7(x){return (Math.round(x*1e7)/1e7).toString()}
+  var TU={4:"\u2463 T exactly on a ladder",1:"\u2460 T between the low ladder and the first 0.33 level",2:"\u2461 T at the first 0.33 level or between the first and second",3:"\u2462 T at the second 0.33 level or between the second and the high ladder"};
+  var TD={4:"\u2463 T exactly on a ladder",1:"\u2460 T between the high ladder and the first 0.33 level from the top",2:"\u2461 T at the first level from the top or between the first and second",3:"\u2462 T at the second level from the top or between the second and the low ladder"};
+  function rtIn(p,H,s,cnt){var k=(H-p)/s,r=Math.round(k);return Math.abs(k-r)<EPS&&r>=0&&r<=cnt}
+  function rtCalc(dir,lo,hi,T,on,s){
+    var l1=lo+0.33*s,l2=lo+0.66*s,r={lo:lo,hi:hi,l1:l1,l2:l2};
+    if(dir==="up"){
+      r.n1="\u2460 0.33";r.n2="\u2461 0.33";
+      if(on){r.ty=4;r.RT=hi;r.RRT=lo}
+      else if(T<l1-EPS){r.ty=1;r.RT=l1;r.RRT=l2}
+      else if(T<l2-EPS){r.ty=2;r.RT=l2;r.RRT=l1}
+      else{r.ty=3;r.RT=hi;r.RRT=lo}
+    }else{
+      r.n2="\u2460 0.33";r.n1="\u2461 0.33";
+      if(on){r.ty=4;r.RT=lo;r.RRT=hi}
+      else if(T>l2+EPS){r.ty=1;r.RT=l2;r.RRT=l1}
+      else if(T>l1+EPS){r.ty=2;r.RT=l1;r.RRT=l2}
+      else{r.ty=3;r.RT=lo;r.RRT=hi}
+    }
+    return r;
+  }
+  function rtCard(title,res,T,H,s,cnt,types,out){
+    var rows=[{l:"High ladder",p:res.hi,lad:1},{l:res.n2,p:res.l2},{l:res.n1,p:res.l1},{l:"Low ladder",p:res.lo,lad:1}],hasT=false;
+    rows.forEach(function(r){if(Math.abs(r.p-T)<EPS){r.t=1;hasT=true}});
+    if(!hasT)rows.push({l:"T here",p:T,t:1,only:1});
+    rows.sort(function(a,b){return b.p-a.p});
+    var h="";
+    rows.forEach(function(r){
+      var isRT=Math.abs(r.p-res.RT)<EPS,isRR=Math.abs(r.p-res.RRT)<EPS,tags="";
+      if(r.t&&!r.only)tags+='<span class="b t">T</span>';
+      if(isRT)tags+='<span class="b rt">RT</span>';
+      if(isRR)tags+='<span class="b rr">RRT</span>';
+      var note=r.lad?(rtIn(r.p,H,s,cnt)?"in ladder":"added manually"):"";
+      h+='<tr'+((isRT||isRR)?' class="hl"':'')+'><td>'+r.l+'</td><td>'+g7(r.p)+'</td><td>'+tags+'</td><td>'+note+'</td></tr>';
+    });
+    return '<h2>'+title+'</h2><div class="rtbig"><div class="a"><span>RT</span><strong>'+g7(res.RT)+'</strong></div><div class="c"><span>RRT</span><strong>'+g7(res.RRT)+'</strong></div></div>'
+      +'<p class="fine">Type '+types[res.ty]+'</p>'+(out||"")+'<div class="scroll"><table><thead><tr><th>Level</th><th>Price</th><th>Mark</th><th>Note</th></tr></thead><tbody>'+h+'</tbody></table></div>';
+  }
+  function rtRun(H,L,T,s,cnt){
+    var q=(T-H)/s,rq=Math.round(q),on=Math.abs(q-rq)<EPS,loU,hiU,loD,hiD;
+    if(on){var P=H+rq*s;loU=P;hiU=P+s;hiD=P;loD=P-s}
+    else{loU=H+Math.floor(q)*s;hiU=loU+s;loD=loU;hiD=hiU}
+    var out=(T>H+EPS||T<L-EPS)?'<p class="fine">T is outside the H to L ladder, so the ladder is extended with the same step.</p>':"";
+    $("rtup").innerHTML=rtCard("Upward T reaction: RT and RRT",rtCalc("up",loU,hiU,T,on,s),T,H,s,cnt,TU,out);
+    $("rtdn").innerHTML=rtCard("Downward T reaction: RT and RRT",rtCalc("dn",loD,hiD,T,on,s),T,H,s,cnt,TD,"");
+  }
   function run(){
     var H=parseFloat($("H").value),L=parseFloat($("L").value),T=parseFloat($("T").value),S=parseFloat($("S").value);
     var warn=$("warn");warn.hidden=true;
     if([H,L,T,S].some(isNaN)||H<=L){
-      $("cu").textContent="–";$("cd").textContent="–";$("body").innerHTML="";
+      $("cu").textContent="–";$("cd").textContent="–";$("body").innerHTML="";$("rtup").innerHTML="";$("rtdn").innerHTML="";
       ["ref","half","trace","step","tu","td"].forEach(function(i){$(i).textContent="–"});
       if(![H,L,T,S].some(isNaN)){warn.textContent="H must be higher than L.";warn.hidden=false}
       return;
@@ -121,24 +185,32 @@ tr.mk td{background:var(--mark)}
     $("tu").textContent=f(tu);$("td").textContent=f(td);
     var cnt=Math.floor(range/step+EPS),levels=[];
     for(var k=0;k<=cnt;k++)levels.push(H-k*step);
-    var cu=0,cd=0,rows="";
+    var cu=0,cd=0,rows="",F=[],sk=-1,ou=0,od=0;
     levels.forEach(function(p,k){
-      var up=false,dn=false,upT=false,dnT=false;
-      var onS=Math.abs(p-S)<EPS;
+      var up=false,dn=false,upT=false,dnT=false,onS=Math.abs(p-S)<EPS;
       if(!onS&&p>S&&p<=T+EPS)up=true;
       else if(!onS&&p>S&&p>T+EPS&&p<=T+tu+EPS){up=true;upT=true}
       if(!onS&&p>S&&p<=T+EPS)dn=true;
       else if(p<S-EPS&&p>=S-td-EPS){dn=true;dnT=true}
-      if(up)cu++;if(dn)cd++;
+      if(onS)sk=k;
+      if(up)ou++;if(dn)od++;
+      F.push({up:up,dn:dn,upT:upT,dnT:dnT,onS:onS});
+    });
+    if(sk>=0){if(ou>0)F[sk].up=true;if(od>0)F[sk].dn=true}
+    levels.forEach(function(p,k){
+      var q=F[k];if(q.up)cu++;if(q.dn)cd++;
       var note=[];
       if(Math.abs(p-T)<EPS)note.push("T here");
-      if(Math.abs(p-S)<EPS)note.push("65 here");
-      rows+='<tr'+((up||dn)?' class="mk"':'')+'><td>'+(k===0?"H":(k===cnt&&Math.abs(p-L)<EPS?"L":k))+'</td><td>'+f(p)+'</td>'
-        +'<td class="tu">'+(up?(upT?"✓ tol":"✓"):"")+'</td><td class="td">'+(dn?(dnT?"✓ tol":"✓"):"")+'</td><td>'+note.join(", ")+'</td></tr>';
+      if(q.onS)note.push("65 here");
+      if(q.upT)note.push("Hand: T + "+f(tu)+" = "+f(T+tu)+" reaches this level");
+      if(q.dnT)note.push("Leg: 65 \u2212 "+f(td)+" = "+f(S-td)+" reaches this level");
+      rows+='<tr'+((q.up||q.dn)?' class="mk'+((q.upT||q.dnT)?' tl':'')+'"':'')+'><td>'+(k===0?"H":(k===cnt&&Math.abs(p-L)<EPS?"L":k))+'</td><td>'+f(p)+'</td>'
+        +'<td class="tu">'+(q.up?(q.upT?"\u2713 tol":"\u2713"):"")+'</td><td class="td">'+(q.dn?(q.dnT?"\u2713 tol":"\u2713"):"")+'</td><td class="nt">'+note.join("; ")+'</td></tr>';
     });
     if(Math.abs(levels[levels.length-1]-L)>EPS)
       rows+='<tr><td>L</td><td>'+f(L)+'</td><td></td><td></td><td>not a level</td></tr>';
     $("cu").textContent=cu;$("cd").textContent=cd;$("body").innerHTML=rows;
+    rtRun(H,L,T,step,cnt);
     if(S>T){warn.textContent="65 is above T, so check the direction of your move.";warn.hidden=false}
   }
   ["H","L","T","S"].forEach(function(i){$(i).addEventListener("input",run)});
