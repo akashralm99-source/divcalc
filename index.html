@@ -94,10 +94,12 @@ tr.tol td:first-child{box-shadow:inset 4px 0 0 var(--bar)}
 </section>
 
 <section class="card" id="rtc" hidden>
-  <h2 id="rtT">Upward T reaction: RT and RRT</h2>
+  <h2>T reaction: RT and RRT</h2>
   <div class="grid">
-    <div class="rt"><div>RT</div><div class="num" id="rt1">-</div></div>
-    <div class="rt"><div>RRT</div><div class="num" id="rt2">-</div></div>
+    <div class="rt"><div>Forward RT</div><div class="num" id="rt1">-</div></div>
+    <div class="rt"><div>Forward RRT</div><div class="num" id="rt2">-</div></div>
+    <div class="rt"><div>Backward RT</div><div class="num" id="rt3">-</div></div>
+    <div class="rt"><div>Backward RRT</div><div class="num" id="rt4">-</div></div>
   </div>
   <p class="note" id="rtN"></p>
 </section>
@@ -171,33 +173,47 @@ function calc(){
   }).join("");
   $("lad").hidden=false;
 
-  // RT and RRT (same rules in both directions, only the title name swaps)
+  // RT and RRT: forward (direction of the move) and backward (the way back)
   const asc=[...lv].reverse();
-  $("rtT").textContent=(up?"Upward":"Downward")+" T reaction: RT and RRT";
-  let rt=null,rrt=null,msg="";
-  if(T<asc[0]-EPS||T>asc[asc.length-1]+EPS){msg="T is outside the ladder, so there is no gap to work with.";}
-  else{
+  asc.unshift(L-step); asc.push(H+step); // imaginary ladders: L - step and H + step
+  function react(dirUp){
+    let rt=null,rrt=null,msg="";
+    if(T<asc[0]-EPS||T>asc[asc.length-1]+EPS) return {rt,rrt,msg:"T is outside the ladder, even with the imaginary ladders."};
     const ex=asc.findIndex(x=>Math.abs(x-T)<EPS);
     if(ex>=0){
-      if(up){
-        if(ex<asc.length-1){rt=asc[ex+1];rrt=T;msg="Type 4: T stands on a ladder level. RT is the level above.";}
-        else msg="T stands on H, so there is no level above it.";
+      if(dirUp){
+        if(ex<asc.length-1){rt=asc[ex+1];rrt=T;msg="Type 4: T is on a ladder level. RT is the level above.";}
+        else msg="There is no level above T.";
       }else{
-        if(ex>0){rt=asc[ex-1];rrt=T;msg="Type 4: T stands on a ladder level. RT is the level below.";}
-        else msg="T stands on L, so there is no level below it.";
+        if(ex>0){rt=asc[ex-1];rrt=T;msg="Type 4: T is on a ladder level. RT is the level below.";}
+        else msg="There is no level below T.";
       }
     }else{
-      let j=0;while(asc[j+1]<T)j++;
-      const a=asc[j],b=asc[j+1],w=b-a,m1=a+0.33*w,m2=a+0.66*w;
-      if(T<m1){rt=m1;rrt=m2;msg="Type 1: T is below the first middle level.";}
-      else if(T<m2){rt=m2;rrt=m1;msg="Type 2: T is at or between the two middle levels.";}
-      else{rt=b;rrt=a;msg="Type 3: T is at or above the second middle level.";}
-      msg+=` Gap ${f(a)} to ${f(b)}; middle levels ${f(m1)} and ${f(m2)}.`;
+      let j=0; while(asc[j+1]<T) j++;
+      const a=asc[j], b=asc[j+1], w=b-a;
+      let m1,m2;
+      if(dirUp){
+        m1=a+0.33*w; m2=a+0.66*w;
+        if(T<m1-1e-9){rt=m1;rrt=m2;msg="Type 1: T is below the first middle level.";}
+        else if(T<m2-1e-9){rt=m2;rrt=m1;msg="Type 2: T is at or between the two middle levels.";}
+        else{rt=b;rrt=a;msg="Type 3: T is at or above the second middle level.";}
+      }else{
+        m1=b-0.33*w; m2=b-0.66*w;
+        if(T>m1+1e-9){rt=m1;rrt=m2;msg="Type 1: T is above the first middle level.";}
+        else if(T>m2+1e-9){rt=m2;rrt=m1;msg="Type 2: T is at or between the two middle levels.";}
+        else{rt=a;rrt=b;msg="Type 3: T is at or below the second middle level.";}
+      }
+      msg+=" Gap "+f(a)+" to "+f(b)+"; middle levels "+f(m1)+" and "+f(m2)+".";
     }
+    if([rt,rrt].some(x=>x!==null&&x<L-EPS)) msg+=" Imaginary ladder below L (L − step = "+f(L-step)+").";
+    if([rt,rrt].some(x=>x!==null&&x>H+EPS)) msg+=" Imaginary ladder above H (H + step = "+f(H+step)+").";
+    return {rt,rrt,msg};
   }
-  $("rt1").textContent=rt===null?"-":f(rt);
-  $("rt2").textContent=rrt===null?"-":f(rrt);
-  $("rtN").textContent=msg;
+  const RF=react(up), RB=react(!up);
+  const show=x=>x===null?"-":f(x);
+  $("rt1").textContent=show(RF.rt); $("rt2").textContent=show(RF.rrt);
+  $("rt3").textContent=show(RB.rt); $("rt4").textContent=show(RB.rrt);
+  $("rtN").innerHTML="<b>Forward:</b> "+RF.msg+"<br><b>Backward:</b> "+RB.msg;
   $("rtc").hidden=false;
 }
 ["H","L","T","S"].forEach(k=>$(k).addEventListener("input",calc));
