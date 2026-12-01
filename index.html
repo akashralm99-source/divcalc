@@ -73,6 +73,9 @@ svg .tk{stroke:var(--mute);stroke-width:1}
 svg .tl{stroke:var(--dn);stroke-width:2.2;stroke-dasharray:5 3}
 .stmt{margin:10px 0 0}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:6px}
+.gcard.rec{border:2px solid var(--bar)}
+.gcard small{display:block;color:var(--up);font-weight:700}
+input::placeholder{font-weight:400;font-size:.9rem;color:var(--mute)}
 </style>
 </head>
 <body>
@@ -86,6 +89,7 @@ svg .tl{stroke:var(--dn);stroke-width:2.2;stroke-dasharray:5 3}
     <div><label for="L">L (low)</label><input id="L" inputmode="decimal"></div>
     <div><label for="T">T (close)</label><input id="T" inputmode="decimal"></div>
     <div><label for="S">65 (start)</label><input id="S" inputmode="decimal"></div>
+    <div style="grid-column:1/-1"><label for="C">C (middle point)</label><input id="C" inputmode="decimal" placeholder="used to recommend the graph"></div>
   </div>
   <div class="btns"><button id="ex" type="button">Load example</button><button id="clr" type="button">Clear all</button></div>
   <div id="dir"></div>
@@ -120,6 +124,7 @@ svg .tl{stroke:var(--dn);stroke-width:2.2;stroke-dasharray:5 3}
   <button id="gBack" type="button" class="back">← Back</button>
   <h1>Graphs</h1>
   <p class="sub">Tap the graph type you need.</p>
+  <p class="stmt" id="gNote"></p>
   <div class="ggrid" id="ggrid"></div>
 </main>
 <main id="vReport" hidden>
@@ -238,7 +243,7 @@ function calc(){
     if(base.some(x=>x>H+EPS)) msg+=" Imaginary ladder above H (H + step = "+f(H+step)+").";
     return {rt,rrt,msg};
   }
-  ctx={H,L,T,S,step,up,lv,react,cu,cd};
+  ctx={H,L,T,S,C:parseFloat($("C").value),step,up,lv,react,cu,cd};
 }
 
 // ---------- graph page and report page ----------
@@ -256,7 +261,7 @@ const GR=[
  {m:"down",s:"dip",v:"b",l:["odd/even","even/odd"]},
  {m:"down",s:"peak",v:"b",l:["even/odd","odd/even"]}
 ];
-const GN={straight:"straight move",peak:"goes up to H, then comes down to T",dip:"goes down to L, then comes up to T"};
+const GN={straight:"straight move (C between 65 and T)",peak:"goes up to C, then comes down to T",dip:"goes down to C, then comes up to T"};
 function thumbPts(g){
   const P={upstraight:[[14,58],[96,16]],uppeak:[[14,58],[55,10],[96,34]],updip:[[14,20],[55,62],[96,12]],
     downstraight:[[14,14],[96,60]],downdip:[[14,12],[55,64],[96,40]],downpeak:[[14,28],[55,10],[96,60]]}[g.m+g.s].map(p=>p.slice());
@@ -288,14 +293,36 @@ function thumb(g){
   s+='<text class="tm" x="'+(e[0]+4)+'" y="'+(e[1]+3)+'">T</text></svg>';
   return s;
 }
-function buildGrid(){
-  $("ggrid").innerHTML=GR.map((g,i)=>'<button type="button" class="gcard" data-i="'+i+'">'+thumb(g)+'<b>Graph '+(i+1)+'</b></button>').join("");
+function shapeFrom(c){
+  if(!isFinite(c.C))return null;
+  if(c.S<=c.T){if(c.C>c.T+EPS)return "peak";if(c.C<c.S-EPS)return "dip";return "straight";}
+  if(c.C>c.S+EPS)return "peak";if(c.C<c.T-EPS)return "dip";return "straight";
+}
+function renderGraphs(){
+  const c=ctx;let idx=GR.map((g,i)=>i),rec=[],note="";
+  if(c){
+    const mu=c.S<=c.T;
+    idx=idx.filter(i=>(GR[i].m==="up")===mu);
+    note="<b>"+(mu?"Upward":"Downward")+" move</b>, so only these 6 graphs are shown.";
+    const sh=shapeFrom(c);
+    if(sh){
+      rec=idx.filter(i=>GR[i].s===sh);
+      idx=rec.concat(idx.filter(i=>rec.indexOf(i)<0));
+      note+=" C says: "+GN[sh]+". The recommended graphs are marked.";
+      if(c.C>c.H+EPS||c.C<c.L-EPS)note+=" Check C: it should lie between L and H.";
+    }else note+=" Type C (the middle point) on the first page to get a recommendation.";
+  }else note="Enter the numbers on the first page to see only the six graphs for your move.";
+  $("gNote").innerHTML=note;
+  $("ggrid").innerHTML=idx.map(i=>'<button type="button" class="gcard'+(rec.indexOf(i)>=0?" rec":"")+'" data-i="'+i+'">'+thumb(GR[i])+'<b>Graph '+(i+1)+'</b>'+(rec.indexOf(i)>=0?'<small>Recommended</small>':'')+'</button>').join("");
   $("ggrid").querySelectorAll(".gcard").forEach(b=>b.addEventListener("click",()=>{location.hash="#g"+(+b.dataset.i+1);}));
 }
 function chartSVG(g,c){
-  const W=340,top=34,bot=196,Y=v=>top+(c.H-v)/(c.H-c.L)*(bot-top);
-  const xs=g.s==="straight"?[44,296]:[36,170,304];
-  const vals=g.s==="straight"?[c.S,c.T]:[c.S,g.s==="peak"?c.H:c.L,c.T];
+  const top=34,bot=196;
+  const Y=v=>Math.max(top-12,Math.min(bot+12,top+(c.H-v)/(c.H-c.L)*(bot-top)));
+  const hasC=isFinite(c.C);
+  let xs,vals;
+  if(g.s==="straight"){xs=[44,296];vals=[c.S,c.T];}
+  else{xs=[36,170,304];vals=[c.S,hasC?c.C:(g.s==="peak"?c.H:c.L),c.T];}
   const P=xs.map((x,i)=>[x,Y(vals[i])]),rev=g.v==="b";
   let s='<svg viewBox="0 0 340 236" role="img" aria-label="move chart">';
   s+='<line class="hl" x1="4" x2="336" y1="'+top+'" y2="'+top+'"/><line class="hl" x1="4" x2="336" y1="'+bot+'" y2="'+bot+'"/>';
@@ -305,6 +332,14 @@ function chartSVG(g,c){
   P.forEach(p=>{s+='<circle class="dot" cx="'+p[0]+'" cy="'+p[1].toFixed(1)+'" r="4"/>';});
   const lab=(p,txt,anchor,dx)=>{const up=p[1]>top+26;return '<text class="tx" text-anchor="'+anchor+'" x="'+(p[0]+dx)+'" y="'+(p[1]+(up?-10:20)).toFixed(1)+'">'+txt+'</text>';};
   s+=lab(P[0],"65 · "+f(c.S),"start",-30)+lab(P[P.length-1],"T · "+f(c.T),"end",32);
+  if(g.s!=="straight"){
+    s+='<text class="tx" text-anchor="middle" x="170" y="'+(P[1][1]+(g.s==="peak"?-10:20)).toFixed(1)+'">C · '+f(vals[1])+'</text>';
+  }else if(hasC&&Math.abs(c.T-c.S)>EPS){
+    const r=Math.max(0,Math.min(1,(c.C-c.S)/(c.T-c.S))),cx=44+r*252,cy=Y(c.C);
+    s+='<circle class="dot" cx="'+cx.toFixed(1)+'" cy="'+cy.toFixed(1)+'" r="4"/>';
+    const rise=c.T>c.S;
+    s+='<text class="tx" text-anchor="'+(rise?"end":"start")+'" x="'+(cx+(rise?-10:10)).toFixed(1)+'" y="'+(cy-10).toFixed(1)+'">C · '+f(c.C)+'</text>';
+  }
   return s+'</svg>';
 }
 function ladderInfo(c){
@@ -369,19 +404,19 @@ function route(){
   const gi=m?+m[1]-1:-1;
   const view=(gi>=0&&gi<GR.length)?"r":(h==="#graphs"?"g":"m");
   $("vMain").hidden=view!=="m";$("vGraphs").hidden=view!=="g";$("vReport").hidden=view!=="r";
+  if(view==="g")renderGraphs();
   if(view==="r")renderReport(gi);
   if(window.scrollTo)window.scrollTo(0,0);
 }
-buildGrid();
 $("gbtn").onclick=()=>{location.hash="#graphs";};
 $("gBack").onclick=()=>{location.hash="";};
 $("rBack").onclick=()=>{location.hash="#graphs";};
 window.addEventListener("hashchange",route);
 route();
 
-["H","L","T","S"].forEach(k=>$(k).addEventListener("input",calc));
-$("ex").onclick=()=>{$("H").value="25946.97";$("L").value="25619";$("T").value="25619";$("S").value="25874.78";calc();};
-$("clr").onclick=()=>{["H","L","T","S"].forEach(k=>$(k).value="");calc();};
+["H","L","T","S","C"].forEach(k=>$(k).addEventListener("input",calc));
+$("ex").onclick=()=>{$("H").value="26022.3";$("L").value="25619";$("T").value="25916.97";$("S").value="25902.57";$("C").value="25950";calc();};
+$("clr").onclick=()=>{["H","L","T","S","C"].forEach(k=>$(k).value="");calc();};
 </script>
 <script>
 if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){});});}
